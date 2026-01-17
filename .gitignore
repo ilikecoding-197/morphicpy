@@ -1,0 +1,5 @@
+__pycache__
+.venv
+
+# in my own local tree for porting, ignore in git (just download normal morphic)
+morphic.js
