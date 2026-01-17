@@ -85,7 +85,7 @@ class Animation:
 
     def __init__(self, setter: Callable, getter: Callable, 
                  delta: Optional[number], duration: Optional[number],
-                 easing: Union[str, Callable, None], onComplete: Optional[Callable] = None):
+                 easing: Union[str, Callable, None], onComplete: Optional[Callable] = None) -> None:
         
         self.setter = setter
         self.getter = getter
@@ -105,7 +105,7 @@ class Animation:
         self.isActive = False
         self.start()
 
-    def start(self):
+    def start(self) -> None:
         # (re-) activate the animation, e.g. if is has previously completed,
         # make sure to plug it into something that repeatedly triggers step(),
         # e.g. the World's animations queue
@@ -113,7 +113,7 @@ class Animation:
         self.destination = self.getter(self) + self.delta;
         self.isActive = True
 
-    def step(self):
+    def step(self) -> None:
         if not self.isActive: return
         if self.endTime is None: return
 
@@ -206,7 +206,7 @@ class Color:
         h, s, v = colorsys.rgb_to_hsv(rr, gg, bb)
         return h, s, v
 
-    def set_hsv(self, h, s, v) -> None:
+    def set_hsv(self, h: float, s: float, v: float) -> None:
         """ignores alpha, h, s and v are to be within [0, 1]"""
         rr, gg, bb = colorsys.hsv_to_rgb(h, s, v)
         self.r = rr * 255
@@ -222,7 +222,7 @@ class Color:
         h, l, s = colorsys.rgb_to_hls(rr, gg, bb)
         return h, s, l
 
-    def set_hsl(self, h, s, l) -> None:
+    def set_hsl(self, h: float, s: float, l: float) -> None:
         """ignores alpha, h, s and l are to be within [0, 1]"""
         rr, gg, bb = colorsys.hls_to_rgb(h, l, s)
         self.r = rr * 255
@@ -411,10 +411,13 @@ class Point:
         else:
             return NotImplemented
             
-    def floorDivideBy(self, other) -> "Point":
+    def __floordiv__(self, other) -> "Point":
         if isinstance(other, Point):
             return Point(math.floor(self.x / other.x), math.floor(self.y / other.y))
-        return Point(math.floor(self.x / other), math.floor(self.y / other))
+        elif isinstance(other, int) or isinstance(other, float):
+            return Point(math.floor(self.x / other), math.floor(self.y / other))
+        else:
+            return NotImplemented
     
     # Point polar coordinates:
     def r(self) -> float:
@@ -484,7 +487,7 @@ class Point:
         # direction == 'horizontal'
         return Point(center.x * 2 - self.x, self.y)
     
-    def distance_angle(self, dist, angle):
+    def distance_angle(self, dist: float, angle: float):
         deg = angle
         x = 0
         y = 0
@@ -528,7 +531,7 @@ class Point:
     
     # creating Rectangle instances from Points:
 
-    def corner(self, corner):
+    def corner(self, corner: "Point") -> "Rectangle":
         """answer a new Rectangle"""
         return Rectangle(
             self.x,
@@ -537,13 +540,13 @@ class Point:
             corner.y
         )
 
-    def rectangle(self, point):
+    def rectangle(self, point: "Point") -> "Rectangle":
         """answer a new Rectangle"""
         org = self.min(point)
         crn = self.max(point)
         return Rectangle(org.x, org.y, crn.x, crn.y)
     
-    def extent(self, point):
+    def extent(self, point: "Point") -> "Rectangle":
         """answer a new Rectangle"""
         crn = self + point
         return Rectangle(self.x, self.y, crn.x, crn.y)
@@ -559,14 +562,14 @@ class Rectangle:
         self.corner = cornerPoint
 
     # Rectangle string representation: e.g. '[0@0 | 160@80]'
-    def to_string(self):
+    def to_string(self) -> str:
         return "[" + str(self.origin) + " | " + str(self.extent()) + "]"
     
     def __str__(self) -> str:
         return self.to_string()
     
     # Rectangle copying:
-    def copy(self):
+    def copy(self) -> "Rectangle":
         return Rectangle(
             self.left(),
             self.top(),
@@ -591,19 +594,19 @@ class Rectangle:
 
     # Rectangle mutating
 
-    def setExtent(self, point):
+    def setExtent(self, point: "Point"):
         self.setWidth(point.x)
         self.setHeight(point.y)
 
-    def setWidth(self, width):
+    def setWidth(self, width: float):
         self.corner.x = self.origin.x + width
 
-    def setHeight(self, height):
+    def setHeight(self, height: float):
         self.corner.y = self.origin.y + height
 
     # Rectangle accessing - getting:
 
-    def area(self):
+    def area(self) -> float:
         # requires width() and height() to be defined
         w = self.width()
         if w < 0:
@@ -611,122 +614,122 @@ class Rectangle:
         
         return max(w * self.height(), 0)
 
-    def bottom(self):
-        return self.corner.y;
+    def bottom(self) -> float:
+        return self.corner.y
 
-    def bottomCenter(self):
+    def bottomCenter(self) -> "Point":
         return Point(self.center().x, self.bottom())
 
-    def bottomLeft(self):
+    def bottomLeft(self) -> "Point":
         return Point(self.origin.x, self.corner.y)
 
-    def bottomRight(self):
+    def bottomRight(self) -> "Point":
         return self.corner.copy()
 
-    def boundingBox(self):
+    def boundingBox(self) -> "Rectangle":
         return self
 
-    def center(self):
+    def center(self) -> "Point":
         return self.origin + (self.corner - self.origin) / 2
 
-    def corners(self):
+    def corners(self) -> list["Point"]:
         return [self.origin,
             self.bottomLeft(),
             self.corner,
             self.topRight()]
 
-    def extent(self):
+    def extent(self) -> "Point":
         return self.corner - self.origin
 
-    def height(self):
+    def height(self) -> float:
         return self.corner.y - self.origin.y
 
-    def left(self):
+    def left(self) -> float:
         return self.origin.x
 
-    def leftCenter(self):
+    def leftCenter(self) -> "Point":
         return Point(self.left(), self.center().y)
 
-    def right(self):
+    def right(self) -> float:
         return self.corner.x
 
-    def rightCenter(self):
+    def rightCenter(self) -> "Point":
         return Point(self.right(), self.center().y)
 
-    def top(self):
+    def top(self) -> float:
         return self.origin.y
 
-    def topCenter(self):
+    def topCenter(self) -> "Point":
         return Point(self.center().x, self.top())
 
-    def topLeft(self):
+    def topLeft(self) -> "Point":
         return self.origin
 
-    def topRight(self):
+    def topRight(self) -> "Point":
         return Point(self.corner.x, self.origin.y)
 
-    def width(self):
+    def width(self) -> float:
         return self.corner.x - self.origin.x
 
-    def position(self):
+    def position(self) -> "Point":
         return self.origin
     
     # Rectangle comparison:
-    def __eq__(self, rect):
+    def __eq__(self, rect) -> bool:
         return self.origin == rect.origin and self.corner == rect.corner
 
-    def abs(self):
+    def abs(self) -> "Rectangle":
         newOrigin = self.origin.abs()
         newCorner = self.corner.max(newOrigin)
         return newOrigin.corner(newCorner)
 
     # Rectangle functions:
 
-    def insetBy(self, delta: Point | float):
+    def insetBy(self, delta: Point | float) -> "Rectangle":
         result = Rectangle()
         result.origin = self.origin + delta
         result.corner = self.corner - delta
         return result
 
-    def expandBy(self, delta: Point | float):
+    def expandBy(self, delta: Point | float) -> "Rectangle":
         result = Rectangle()
         result.origin = self.origin - delta
         result.corner = self.corner + delta
         return result
 
-    def growBy(self, delta):
+    def growBy(self, delta) -> "Rectangle":
         # delta can be either a Point or a Number
         result = Rectangle()
         result.origin = self.origin.copy()
         result.corner = self.corner + delta
         return result
 
-    def intersect(self, aRect):
+    def intersect(self, aRect: "Rectangle") -> "Rectangle":
         result = Rectangle()
         result.origin = self.origin.max(aRect.origin)
         result.corner = self.corner.min(aRect.corner)
         return result
 
-    def merge(self, aRect):
+    def merge(self, aRect: "Rectangle") -> "Rectangle":
         result = Rectangle()
         result.origin = self.origin.min(aRect.origin)
         result.corner = self.corner.max(aRect.corner)
         return result
 
-    def mergeWith(self, aRect):
+    def mergeWith(self, aRect: "Rectangle") -> None:
         # mutates myself
         self.origin = self.origin.min(aRect.origin)
         self.corner = self.corner.max(aRect.corner)
 
-    def round(self):
+    def round(self) -> "Rectangle":
         return self.origin.round().corner(self.corner.round())
 
-    def spread(self, ):
+    def spread(self) -> "Rectangle":
         # round me by applying floor() to my origin and ceil() to my corner
         # avoids artefacts on retina displays
         return self.origin.floor().corner(self.corner.ceil())
 
-    def amountToTranslateWithin(self, aRect):
+    def amountToTranslateWithin(self, aRect: "Rectangle") -> "Point":
         """
         Answer a Point, delta, such that self + delta is forced within
         aRectangle. when all of me cannot be made to fit, prefer to keep
@@ -749,7 +752,7 @@ class Rectangle:
 
         return Point(dx, dy)
 
-    def regionsAround(self, aRect):
+    def regionsAround(self, aRect: "Rectangle") -> list["Rectangle"]:
         """
         answer a list of rectangles surrounding another one,
         use this to clip "holes"
@@ -807,22 +810,25 @@ class Rectangle:
 
     # Rectangle testing:
 
-    def containsPoint(self, aPoint):
+    def containsPoint(self, aPoint: "Point") -> bool:
         return self.origin <= aPoint and aPoint < self.corner
 
-    def containsRectangle(self, aRect):
+    def containsRectangle(self, aRect: "Rectangle"):
         return (aRect.origin > self.origin and
             aRect.corner < self.corner)
 
-    def intersects(self, aRect):
-        ro = aRect.origin, rc = aRect.corner
+    def intersects(self, aRect: "Rectangle") -> bool:
+        ro = aRect.origin
+        rc = aRect.corner
+
         return ((rc.x >= self.origin.x) and
             (rc.y >= self.origin.y) and
             (ro.x <= self.corner.x) and
             (ro.y <= self.corner.y))
 
-    def isNearTo(self, aRect, threshold = 0):
-        ro = aRect.origin, rc = aRect.corner
+    def isNearTo(self, aRect: "Rectangle", threshold: float = 0):
+        ro = aRect.origin
+        rc = aRect.corner
         return ((rc.x + threshold >= self.origin.x) and
             (rc.y  + threshold >= self.origin.y) and
             (ro.x - threshold <= self.corner.x) and
@@ -830,13 +836,13 @@ class Rectangle:
 
     # Rectangle transforming:
 
-    def scaleBy(self, scale):
+    def scaleBy(self, scale: Union[Point, float]) -> "Rectangle":
         # scale can be either a Point or a scalar
         o = self.origin * scale
         c = self.corner * scale
         return Rectangle(o.x, o.y, c.x, c.y)
 
-    def translateBy(self, delta):
+    def translateBy(self, delta: Union[Point, float]) -> "Rectangle":
         # delta can be either a Point or a number
         c = self.corner + delta
         o = self.origin + delta
@@ -844,84 +850,84 @@ class Rectangle:
 
     # Rectangle converting:
 
-    def asArray(self):
+    def asArray(self) -> list[float]:
         return [self.left(), self.top(), self.right(), self.bottom()]
 
-    def asArray_xywh(self):
+    def asArray_xywh(self) -> list[float]:
         return [self.left(), self.top(), self.width(), self.height()]
 
 class Node:
     # Node instance creation:
 
-    def __init__(self, parent = None, children = None):
+    def __init__(self, parent: Optional["Node"] = None, children: Optional[list["Node"]] = None):
         self.parent = parent
         self.children = children if children is not None else []
 
     # Node string represnetation: e.g. 'a Node[3]'
 
-    def to_string(self):
+    def to_string(self) -> str:
         return f'a Node[{len(self.children)}]'
     
-    def __str__(self):
+    def __str__(self) -> str:
         return self.to_string()
     
     # Node accessing:
 
-    def add_child(self, aNode):
+    def add_child(self, aNode: "Node"):
         self.children.append(aNode)
         aNode.parent = self
 
-    def add_child_first(self, aNode):
+    def add_child_first(self, aNode: "Node"):
         self.children.insert(0, aNode)
         aNode.parent = self
 
-    def remove_child(self, aNode):
+    def remove_child(self, aNode: "Node"):
         try:
             self.children.remove(aNode)
         except ValueError:
             return
         
     # Node functions:
-    def root(self):
+    def root(self) -> "Node":
         if self.parent is None:
             return self
         return self.parent.root()
     
-    def depth(self):
+    def depth(self) -> int:
         if self.parent is None:
             return 0
         return self.parent.depth() + 1
     
-    def all_children(self):
+    def all_children(self) -> list["Node"]:
         """includes myself"""
-        result = [self]
+        result: list["Node"] = [self]
         for child in self.children:
-            result.extend(child.allChildren())
+            result.extend(child.all_children())
         return result
     
-    def all_children_except(self, callback):
+    def all_children_except(self, callback) -> list["Node"]:
         """includes myself, stops at nodes that satisfy the callback predicate"""
-        result = [self]
+        result: list["Node"] = [self]
         if callback(self): return []
 
         for child in self.children:
-            result.extend(child.allChildrenExcept(callback))
+            result.extend(child.all_children_except(callback))
         
         return result
     
-    def for_all_children(self, function):
+    def for_all_children(self, function: Callable[["Node"]]):
         if len(self.children) > 0:
             for child in self.children:
-                child.forAllChildren(function)
+                child.for_all_children(function)
         function(self)
     
-    def any_child(self, predicate):
+    def any_child(self, predicate: Callable[["Node"], bool]):
         if predicate(self): return True
         for child in self.children:
-            if child.anyChild(predicate): return True
+            if child.any_child(predicate): return True
         return False
     
-    def all_leafs(self):
+    def all_leafs(self) -> list["Node"]:
         result = []
         for child in self.all_children():
             if len(child.children) == 0:
@@ -929,18 +935,18 @@ class Node:
 
         return result
     
-    def all_parents(self):
-        result = [self]
+    def all_parents(self) -> list["Node"]:
+        result: list["Node"] = [self]
         if self.parent is not None:
             result.extend(self.parent.all_parents())
         return result
     
-    def siblings(self):
+    def siblings(self) -> list["Node"]:
         if self.parent is None:
             return []
-        return filter(lambda c: c is not self, self.parent.children)
+        return list(filter(lambda c: c is not self, self.parent.children))
     
-    def parent_that_is_a(self, *classes):
+    def parent_that_is_a(self, *classes: type) -> Optional["Node"]:
         """
         including myself
         Note: you can pass in multiple constructors to test for
@@ -951,11 +957,11 @@ class Node:
         if self.parent is None: return None
         return self.parent.parent_that_is_a(*classes)
     
-    def parent_that_is_any_of(self, classes):
+    def parent_that_is_any_of(self, classes: list[type]) -> Optional["Node"]:
         """deprecated, use parent_that_is_a instead"""
         return self.parent_that_is_a(*classes)
     
-    def child_that_is_a(self, *classes):
+    def child_that_is_a(self, *classes: type) -> Optional["Node"]:
         """
         including myself
         Note: you can pass in multiple constructors to test for
@@ -966,7 +972,7 @@ class Node:
         if len(self.children) == 0: return None
         for child in self.children:
             hit = child.child_that_is_a(*classes)
-            if hit: return True
+            if hit: return hit
         return None
 
 
